@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de veículos</title>
+<style>
+  :root {
+    --asfalto: #2b2f36;
+    --faixa: #f2c230;
+    --concreto: #e9e7e1;
+    --papel: #ffffff;
+    --texto: #1f2328;
+    --suave: #5d646d;
+    --borda: #c9c6bd;
+    --ok: #2f7d4f;
+    --erro: #b3261e;
+    --linha-sel: #fbefc0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --concreto: #1d2025;
+      --papel: #2a2e35;
+      --texto: #eceae4;
+      --suave: #a7adb5;
+      --borda: #444a53;
+      --ok: #6fcf97;
+      --erro: #ff8a80;
+      --linha-sel: #4a4120;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--concreto);
+    color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    line-height: 1.45;
+  }
+  header {
+    background: var(--asfalto);
+    color: #fff;
+    padding: 22px 20px 18px;
+    border-bottom: 6px solid var(--faixa);
+  }
+  header h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: .2px; }
+  main { max-width: 860px; margin: 0 auto; padding: 22px 16px 40px; }
+  .painel {
+    background: var(--papel);
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .campos { display: grid; grid-template-columns: 110px 1fr; gap: 12px 14px; align-items: center; }
+  label { font-weight: 600; }
+  input[type=text] {
+    width: 100%;
+    padding: 9px 10px;
+    font: inherit;
+    color: var(--texto);
+    background: var(--papel);
+    border: 1px solid var(--borda);
+    border-radius: 4px;
+  }
+  input[type=text]:focus-visible, button:focus-visible { outline: 3px solid var(--faixa); outline-offset: 1px; }
+  #placa {
+    max-width: 170px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+    border: 2px solid var(--asfalto);
+  }
+  #cor { max-width: 260px; }
+  #mensagem { min-height: 1.5em; margin: 14px 0 0; font-weight: 600; }
+  #mensagem.ok { color: var(--ok); }
+  #mensagem.erro { color: var(--erro); }
+  .botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 4px;
+    border: 1px solid var(--asfalto);
+    background: var(--papel);
+    color: var(--texto);
+    cursor: pointer;
+  }
+  button:hover { background: var(--concreto); }
+  button.primario { background: var(--faixa); border-color: var(--faixa); color: #1f2328; }
+  button.primario:hover { filter: brightness(.95); }
+  button.perigo { border-color: var(--erro); color: var(--erro); }
+  .espaco { flex: 1; }
+  .tabela-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borda); }
+  th { background: var(--asfalto); color: #fff; font-weight: 600; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--concreto); }
+  tbody tr.selecionada { background: var(--linha-sel); }
+  td.placa { font-family: Consolas, "Courier New", monospace; font-weight: 700; letter-spacing: 1px; }
+  .vazio { color: var(--suave); text-align: center; padding: 22px 0; }
+  @media (max-width: 520px) {
+    .campos { grid-template-columns: 1fr; gap: 6px; }
+    .campos label { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cadastro de veículos</h1>
+</header>
+
+<main>
+  <section class="painel">
+    <div class="campos">
+      <label for="placa">Placa</label>
+      <input type="text" id="placa" maxlength="7" autocomplete="off" placeholder="ABC1D23">
+
+      <label for="cor">Cor</label>
+      <input type="text" id="cor" maxlength="20" autocomplete="off">
+
+      <label for="descricao">Descrição</label>
+      <input type="text" id="descricao" maxlength="100" autocomplete="off">
+    </div>
+
+    <p id="mensagem" role="status" aria-live="polite"></p>
+
+    <div class="botoes">
+      <button id="btnIncluir" class="primario">Incluir</button>
+      <button id="btnAlterar">Alterar</button>
+      <button id="btnExcluir" class="perigo">Excluir</button>
+      <span class="espaco"></span>
+      <button id="btnPesquisar">Pesquisar</button>
+      <button id="btnLimpar">Limpar</button>
+    </div>
+  </section>
+
+  <section class="painel tabela-wrap">
+    <table>
+      <thead>
+        <tr><th>Placa</th><th>Cor</th><th>Descrição</th></tr>
+      </thead>
+      <tbody id="tblConsulta"></tbody>
+    </table>
+    <p id="vazio" class="vazio" hidden>Nenhum veículo na lista. Clique em Pesquisar para carregar os cadastrados.</p>
+  </section>
+</main>
+
+<script>
+  const API = '/api/carros';
+
+  const txtPlaca = document.getElementById('placa');
+  const txtCor = document.getElementById('cor');
+  const txtDescricao = document.getElementById('descricao');
+  const lblMensagem = document.getElementById('mensagem');
+  const tblConsulta = document.getElementById('tblConsulta');
+  const vazio = document.getElementById('vazio');
+
+  let tabelaCarregada = false;
+
+  function mostrar(texto, tipo) {
+    lblMensagem.textContent = texto;
+    lblMensagem.className = tipo || '';
+  }
+
+  function lerFormulario() {
+    return {
+      placa: txtPlaca.value.trim().toUpperCase(),
+      cor: txtCor.value.trim(),
+      descricao: txtDescricao.value.trim()
+    };
+  }
+
+  async function chamar(url, opcoes) {
+    let resp;
+    try {
+      resp = await fetch(url, opcoes);
+    } catch (e) {
+      throw new Error('Não foi possível conectar ao servidor.');
+    }
+    if (!resp.ok) {
+      let msg = 'Erro ' + resp.status + '.';
+      try { msg = (await resp.json()).mensagem || msg; } catch (e) { /* sem corpo JSON */ }
+      throw new Error(msg);
+    }
+    return resp.status === 204 ? null : resp.json();
+  }
+
+  function desenharTabela(carros) {
+    tblConsulta.replaceChildren();
+    vazio.hidden = carros.length > 0;
+    carros.forEach(c => {
+      const tr = document.createElement('tr');
+      [['placa', c.placa], ['', c.cor], ['', c.descricao]].forEach(([classe, valor]) => {
+        const td = document.createElement('td');
+        if (classe) td.className = classe;
+        td.textContent = valor || '';
+        tr.appendChild(td);
+      });
+      // clicar na linha manda os dados para o formulário (tblConsultaMouseClicked)
+      tr.addEventListener('click', () => {
+        txtPlaca.value = c.placa;
+        txtCor.value = c.cor || '';
+        txtDescricao.value = c.descricao || '';
+        tblConsulta.querySelectorAll('tr').forEach(r => r.classList.remove('selecionada'));
+        tr.classList.add('selecionada');
+      });
+      tblConsulta.appendChild(tr);
+    });
+  }
+
+  async function pesquisar(silencioso) {
+    try {
+      const carros = await chamar(API);
+      desenharTabela(carros);
+      tabelaCarregada = true;
+      if (!silencioso) mostrar(carros.length + ' veículo(s) encontrado(s).', 'ok');
+    } catch (e) {
+      mostrar(e.message, 'erro');
+    }
+  }
+
+  async function incluir() {
+    try {
+      await chamar(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lerFormulario())
+      });
+      mostrar('Inserido com sucesso.', 'ok');
+      if (tabelaCarregada) pesquisar(true);
+    } catch (e) {
+      mostrar(e.message, 'erro');
+    }
+  }
+
+  async function alterar() {
+    const carro = lerFormulario();
+    if (!carro.placa) { mostrar('Informe a placa do veículo.', 'erro'); return; }
+    try {
+      await chamar(API + '/' + encodeURIComponent(carro.placa), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(carro)
+      });
+      mostrar('Alterado com sucesso.', 'ok');
+      if (tabelaCarregada) pesquisar(true);
+    } catch (e) {
+      mostrar(e.message, 'erro');
+    }
+  }
+
+  async function excluir() {
+    const placa = txtPlaca.value.trim().toUpperCase();
+    if (!placa) { mostrar('Informe a placa do veículo.', 'erro'); return; }
+    if (!confirm('Deseja excluir esse veículo: ' + placa + '?')) return;
+    try {
+      await chamar(API + '/' + encodeURIComponent(placa), { method: 'DELETE' });
+      mostrar('Excluído com sucesso.', 'ok');
+      if (tabelaCarregada) pesquisar(true);
+    } catch (e) {
+      mostrar(e.message, 'erro');
+    }
+  }
+
+  function limpar() {
+    txtPlaca.value = '';
+    txtCor.value = '';
+    txtDescricao.value = '';
+    mostrar('');
+    tblConsulta.replaceChildren();
+    vazio.hidden = false;
+    tabelaCarregada = false;
+  }
+
+  document.getElementById('btnIncluir').addEventListener('click', incluir);
+  document.getElementById('btnAlterar').addEventListener('click', alterar);
+  document.getElementById('btnExcluir').addEventListener('click', excluir);
+  document.getElementById('btnPesquisar').addEventListener('click', () => pesquisar(false));
+  document.getElementById('btnLimpar').addEventListener('click', limpar);
+
+  vazio.hidden = false;
+</script>
+</body>
+</html>
